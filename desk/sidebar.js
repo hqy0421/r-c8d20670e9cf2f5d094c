@@ -7,16 +7,19 @@ function paperControls() {
   const stock = select('stock', '纸型', STOCKS.map(value => [value.id, value.title]));
   const scope = select('scope', '出样范围', SCOPES.map(value => [value.id, value.title]));
   const density = select('density', '像素密度', [[4, '4 px/mm'], [8, '8 px/mm'], [16, '16 px/mm']]);
+  const plate = select('plate', '分色印样', [['', '合成印样（按图层透明度）']]);
   const plan = readout('paper-plan');
   const status = element('p', { className: 'notice', attrs: { id: 'print-status', role: 'status' } });
   return {
     stock: stock.control,
     scope: scope.control,
     density: density.control,
+    plate: plate.control,
     plan,
     status,
     section: panel('纸面交付', 'proof-controls', [
       element('div', { className: 'field-grid' }, [stock.wrap, scope.wrap, density.wrap]),
+      plate.wrap,
       plan,
       row([
         button('框线', 'guide', { pressed: 'false' }),
@@ -121,6 +124,22 @@ export function renderLayers(sidebar, drawing) {
   sidebar.layers.replaceChildren(...[...drawing.layers.values()].map(layerRow));
 }
 
+export function renderPlateOptions(sidebar, drawing, chosen) {
+  const control = sidebar.paper.plate;
+  const options = [element('option', {
+    text: '合成印样（按图层透明度）',
+    attrs: { value: '' }
+  })];
+  for (const layer of drawing.layers.values()) {
+    options.push(element('option', {
+      text: '满墨分色 · ' + layer.title,
+      attrs: { value: layer.id }
+    }));
+  }
+  control.replaceChildren(...options);
+  control.value = drawing.layers.has(chosen) ? chosen : '';
+}
+
 export function renderPlan(sidebar, plan) {
   const crop = plan.crop;
   const location = Math.round(crop.x) + ', ' + Math.round(crop.y);
@@ -129,6 +148,7 @@ export function renderPlan(sidebar, plan) {
     ['纸面', plan.stock.width + ' × ' + plan.stock.height + ' mm'],
     ['图像', plan.width + ' × ' + plan.height + ' px'],
     ['图面裁域', location + ' / ' + extent + ' u'],
+    ['墨色', plan.plate ? '满墨分色 · ' + plan.plateTitle : '合成 · 按图层透明度'],
     ['拼版画布估计', bytesText(plan.bytes)],
     ...(plan.reduced ? [['密度', '按单边像素上限缩放']] : [])
   ]);

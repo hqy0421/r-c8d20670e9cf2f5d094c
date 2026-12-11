@@ -62,15 +62,29 @@ export function planProof(drawing, camera, config, selected) {
     ? requested
     : fitInside(requested, stock.width / stock.height, drawing.paper);
   const scale = Math.min(size.width / crop.width, size.height / crop.height);
+  const plate = config.plate && drawing.layers.has(config.plate) ? config.plate : null;
   return {
     ...size,
     stock,
     crop,
     scope: config.scope,
+    plate,
+    plateTitle: plate ? drawing.layers.get(plate).title : null,
     requestedObject: selected?.id ?? null,
     scale,
     bytes: size.width * size.height * 4,
     marginX: (size.width - crop.width * scale) / 2,
     marginY: (size.height - crop.height * scale) / 2
   };
+}
+
+export function proofLayers(drawing, plan) {
+  if (!plan.plate) {
+    return drawing.layers;
+  }
+  const layer = drawing.layers.get(plan.plate);
+  if (!layer) {
+    return drawing.layers;
+  }
+  return new Map([[plan.plate, { ...layer, visible: true, opacity: 1 }]]);
 }

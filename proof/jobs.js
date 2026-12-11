@@ -10,6 +10,9 @@ function compareDraft(draft, receipt) {
   if (draft.scope !== receipt.paper.scope || draft.selected !== receipt.paper.object) {
     messages.push('出样范围已改变');
   }
+  if ((draft.plate ?? null) !== (receipt.paper.plate ?? null)) {
+    messages.push('分色层设定已改变');
+  }
   return messages;
 }
 
@@ -20,6 +23,7 @@ export function currentDraft(drawing, plan, selected) {
     stock: plan.stock.id,
     scope: plan.scope,
     selected: selected?.id ?? null,
+    plate: plan.plate,
     imageWidth: plan.width,
     imageHeight: plan.height
   };

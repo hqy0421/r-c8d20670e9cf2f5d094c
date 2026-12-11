@@ -7,7 +7,7 @@ import { TrialBook } from '../observe/trial.js';
 import { currentDraft, ProofJobs } from '../proof/jobs.js';
 import { planProof } from '../proof/plan.js';
 import { printProof } from '../proof/press.js';
-import { basename, jsonBlob, makeReceipt, saveBlob } from '../proof/receipt.js';
+import { jsonBlob, makeReceipt, proofName, saveBlob } from '../proof/receipt.js';
 import { RasterEngine } from '../raster/engine.js';
 import { Camera } from '../view/camera.js';
 import { Measurement } from '../view/measurement.js';
@@ -16,7 +16,7 @@ import { element } from './elements.js';
 import { FrameMonitor } from './frame-monitor.js';
 import { Navigator } from './navigator.js';
 import { ProofTray } from './proof-tray.js';
-import { sidebarLayout, renderFrame, renderLayers, renderPlan, renderTrials } from './sidebar.js';
+import { sidebarLayout, renderFrame, renderLayers, renderPlan, renderPlateOptions, renderTrials } from './sidebar.js';
 import { renderCamera, renderSelection, renderSheet, stageLayout } from './stage.js';
 
 export class Workbench {
@@ -113,7 +113,8 @@ export class Workbench {
       this.engine.setBackend(input.value);
     } else if (input === this.side.raster.budget) {
       this.engine.setBudget(Number(input.value));
-    } else if ([this.side.paper.stock, this.side.paper.scope, this.side.paper.density].includes(input)) {
+    } else if ([this.side.paper.stock, this.side.paper.scope, this.side.paper.density,
+      this.side.paper.plate].includes(input)) {
       this.updatePlan();
       if (this.guide) {
         this.engine.request('调整出纸设定');
@@ -134,6 +135,7 @@ export class Workbench {
   showDrawing() {
     renderSheet(this.stage, this.drawing);
     renderLayers(this.side, this.drawing);
+    renderPlateOptions(this.side, this.drawing, this.side.paper.plate.value);
     this.showCamera();
     this.showSelection();
   }
@@ -147,7 +149,8 @@ export class Workbench {
     return {
       stock: this.side.paper.stock.value,
       scope: this.side.paper.scope.value,
-      density: Number(this.side.paper.density.value)
+      density: Number(this.side.paper.density.value),
+      plate: this.side.paper.plate.value || null
     };
   }
 
@@ -313,12 +316,13 @@ export class Workbench {
     const sheet = this.drawing.snapshot();
     try {
       const result = await printProof(sheet, job);
-      const name = basename(sheet, job) + '.png';
+      const name = proofName(sheet, job);
       saveBlob(result.blob, name);
       this.receipt = makeReceipt(this.drawing.snapshot(), job, result, this.selection());
       this.tray.append(result.blob, this.receipt, name, this.draft());
       this.side.root.querySelector('[data-action=receipt]').disabled = false;
-      status.textContent = '已生成 ' + job.width + ' × ' + job.height + ' PNG';
+      status.textContent = '已生成 ' + job.width + ' × ' + job.height + ' PNG'
+        + (job.plate ? '（满墨分色 · ' + job.plateTitle + '）' : '');
     } catch (error) {
       status.textContent = '未生成印样。' + error.message;
     } finally {

@@ -1,5 +1,6 @@
 import { newSurface, pngBlob } from '../raster/surface.js';
 import { paintObjects, PAPER_COLOR } from '../raster/ink.js';
+import { proofLayers } from './plan.js';
 
 const EDGE_COLOR = '#839091';
 
@@ -15,7 +16,7 @@ function clipAndPaint(context, drawing, plan) {
   context.fillRect(marginX, marginY, contentWidth, contentHeight);
   context.setTransform(scale, 0, 0, scale, marginX - crop.x * scale, marginY - crop.y * scale);
   const objects = drawing.index.candidates(crop);
-  const count = paintObjects(context, objects, drawing.layers);
+  const count = paintObjects(context, objects, proofLayers(drawing, plan));
   context.restore();
   context.strokeStyle = EDGE_COLOR;
   context.lineWidth = 1;

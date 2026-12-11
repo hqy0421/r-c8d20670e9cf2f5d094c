@@ -20,12 +20,16 @@ export function basename(drawing, plan) {
   return ['press', drawing.id, 'r' + drawing.edition, plan.stock.id].map(safePart).join('-');
 }
 
+export function proofName(drawing, plan) {
+  return basename(drawing, plan) + (plan.plate ? '-plate-' + safePart(plan.plate) : '') + '.png';
+}
+
 export function makeReceipt(drawing, plan, result, selected) {
   return {
     format: 'raster-tile-press/proof-1',
     sheet: { id: drawing.id, title: drawing.title, edition: drawing.edition },
     image: {
-      name: basename(drawing, plan) + '.png',
+      name: proofName(drawing, plan),
       width: plan.width,
       height: plan.height,
       bytes: result.blob.size
@@ -36,10 +40,14 @@ export function makeReceipt(drawing, plan, result, selected) {
       heightMm: plan.stock.height,
       crop: paperRect(plan.crop),
       scope: plan.scope,
-      object: selected?.id ?? null
+      object: selected?.id ?? null,
+      plate: plan.plate ?? null,
+      plateTitle: plan.plateTitle ?? null
     },
-    ink: [...drawing.layers.values()].filter(layer => layer.visible)
-      .map(layer => ({ id: layer.id, opacity: layer.opacity })),
+    ink: plan.plate
+      ? [{ id: plan.plate, opacity: 1, full: true }]
+      : [...drawing.layers.values()].filter(layer => layer.visible)
+        .map(layer => ({ id: layer.id, opacity: layer.opacity, full: false })),
     work: {
       objects: result.rasterWork.objects,
       drawMs: round(result.rasterWork.paintMs),

@@ -12,7 +12,8 @@ function imageControl() {
 function entryLabel(entry) {
   const { sheet, paper } = entry.receipt;
   const suffix = paper.scope === 'drawing' ? '整卷' : paper.scope === 'object' ? '选中线' : '视野';
-  return '#' + entry.id + ' · ' + sheet.title + ' R' + sheet.edition + ' · ' + suffix;
+  const ink = paper.plate ? '满墨' + (paper.plateTitle ?? paper.plate) : '合成';
+  return '#' + entry.id + ' · ' + sheet.title + ' R' + sheet.edition + ' · ' + suffix + ' · ' + ink;
 }
 
 export class ProofTray {
@@ -81,6 +82,7 @@ export class ProofTray {
       ['签单文件名', image.name],
       ['出图尺寸', image.width + ' × ' + image.height + ' px'],
       ['图面原点', paper.crop.x + ', ' + paper.crop.y + ' u'],
+      ['墨色', paper.plate ? '满墨分色 · ' + (paper.plateTitle ?? paper.plate) : '合成 · 按图层透明度'],
       ['PNG 大小', bytesText(image.bytes)],
       ['着墨对象', work.objects],
       ['画布估计', bytesText(work.estimatedRgbaBytes)],

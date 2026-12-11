@@ -49,6 +49,25 @@ test('Chromium draws real paper, changes backend, and downloads verifiable artif
   const receipt = JSON.parse(await readFile(receiptPath, 'utf8'));
   assert.equal(receipt.sheet.edition, 2);
   assert.equal(receipt.image.bytes, png.length);
+  assert.equal(receipt.paper.plate, null);
+
+  await choose(browser, 'plate', 'review');
+  await choose(browser, 'density', '8');
+  await stageReady(browser);
+  await click(browser, 'print');
+  const platePath = await browser.getDownload(name => name === 'press-exchange-r2-field-plate-review.png');
+  const plate = await readFile(platePath);
+  assert.equal(plate.readUInt32BE(16), 2400);
+  assert.equal(plate.readUInt32BE(20), 1600);
+  assert.equal(plate.readUInt32BE(16), png.readUInt32BE(16) * 2);
+  assert.equal(plate.readUInt32BE(20), png.readUInt32BE(20) * 2);
+  await click(browser, 'receipt');
+  const plateReceiptPath = await browser.getDownload(name => name.endsWith('-plate-review-proof.json'));
+  const plateReceipt = JSON.parse(await readFile(plateReceiptPath, 'utf8'));
+  assert.equal(plateReceipt.paper.plate, 'review');
+  assert.equal(plateReceipt.paper.crop.x, receipt.paper.crop.x);
+  assert.equal(plateReceipt.paper.crop.width, receipt.paper.crop.width);
+  assert.deepEqual(plateReceipt.ink, [{ id: 'review', opacity: 1, full: true }]);
 
   await browser.navigate(server.url + '/?station=inspection');
   await until(() => browser.evaluate("Boolean(document.querySelector('#proof-file'))"));
